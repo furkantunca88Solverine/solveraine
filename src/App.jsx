@@ -4,6 +4,7 @@ import {
   FaceLandmarker,
   HandLandmarker,
 } from '@mediapipe/tasks-vision'
+import { supabase } from './supabase'
 import './App.css'
 import cover from './assets/solveraine-cover.webp'
 
@@ -613,15 +614,12 @@ function App() {
     }
   })
 
-  const [profile, setProfile] = useState(() => {
-    try {
-      return JSON.parse(
-        localStorage.getItem('solveraine-profile') || 'null'
-      )
-    } catch {
-      return null
-    }
-  })
+ const [profile, setProfile] = useState(null)
+
+const [authMode, setAuthMode] = useState('login')
+const [accountPassword, setAccountPassword] = useState('')
+const [authLoading, setAuthLoading] = useState(false)
+const [authMessage, setAuthMessage] = useState('')
 
   const [accountOpen, setAccountOpen] = useState(false)
   const [premiumOpen, setPremiumOpen] = useState(false)
@@ -645,16 +643,37 @@ function App() {
     )
   }, [favorites])
 
-  useEffect(() => {
-    if (profile) {
-      localStorage.setItem(
-        'solveraine-profile',
-        JSON.stringify(profile)
-      )
-    } else {
-      localStorage.removeItem('solveraine-profile')
-    }
-  }, [profile])
+ useEffect(() => {
+  supabase.auth.getSession().then(({ data }) => {
+    const user = data.session?.user
+
+    setProfile(
+      user
+        ? {
+            name: user.user_metadata?.full_name || user.email,
+            email: user.email,
+          }
+        : null
+    )
+  })
+
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange((_event, session) => {
+    const user = session?.user
+
+    setProfile(
+      user
+        ? {
+            name: user.user_metadata?.full_name || user.email,
+            email: user.email,
+          }
+        : null
+    )
+  })
+
+  return () => subscription.unsubscribe()
+}, [])
 
   useEffect(() => {
     return () => {
@@ -1017,25 +1036,88 @@ function App() {
     )
   }
 
-  function handleAccountSubmit(event) {
-    event.preventDefault()
+ async function handleAccountSubmit(event) {
+  event.preventDefault()
 
-    if (!accountName.trim() || !accountEmail.trim()) return
+  setAuthLoading(true)
+  setAuthMessage('')
 
-    setProfile({
-      name: accountName.trim(),
-      email: accountEmail.trim(),
-    })
+  const email = accountEmail.trim()
+  const password = accountPassword
 
-    setAccountOpen(false)
-    setStatus('Profilin bu cihazda oluşturuldu.')
+  try {
+    if (!email || !password) {
+      setAuthMessage('E-posta ve şifre alanlarını doldur.')
+      return
+    }
+
+    if (authMode === 'signup') {
+      if (!accountName.trim()) {
+        setAuthMessage('Lütfen adını da gir.')
+        return
+      }
+
+      if (password.length < 6) {
+        setAuthMessage('Şifren en az 6 karakter olmalı.')
+        return
+      }
+
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: accountName.trim(),
+          },
+          emailRedirectTo: 'https://solveraine.pages.dev',
+        },
+      })
+
+      if (error) throw error
+
+      if (!data.session) {
+        setAuthMessage(
+          'Kayıt başarılı! E-posta adresine gönderdiğimiz doğrulama bağlantısına tıkla.'
+        )
+      } else {
+        setAuthMessage('Hesabın oluşturuldu. Hoş geldin!')
+      }
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
+
+      if (error) throw error
+
+      setAccountOpen(false)
+      setAccountPassword('')
+      setAuthMessage('')
+      setStatus('Solveraine hesabına başarıyla giriş yaptın.')
+    }
+  } catch (error) {
+    setAuthMessage(
+      error.message || 'Bir hata oluştu. Tekrar dene.'
+    )
+  } finally {
+    setAuthLoading(false)
+  }
+}
+
+async function logout() {
+  const { error } = await supabase.auth.signOut()
+
+  if (error) {
+    setStatus('Çıkış yapılamadı: ' + error.message)
+    return
   }
 
-  function logout() {
-    setProfile(null)
-    setAccountName('')
-    setAccountEmail('')
-  }
+  setAccountOpen(false)
+  setAccountPassword('')
+  setAccountName('')
+  setAccountEmail('')
+  setStatus('Hesabından çıkış yaptın.')
+}
 
   async function openCamera() {
     setCameraError('')
@@ -1654,57 +1736,78 @@ function App() {
       </footer>
 
       {accountOpen && (
-        <div
-          role="presentation"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              setAccountOpen(false)
-            }
-          }}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1000,
-            background: 'rgba(15,12,12,.62)',
-            display: 'grid',
-            placeItems: 'center',
-            padding: 20,
-          }}
-        >
-          <form
-            onSubmit={handleAccountSubmit}
-            style={{
-              width: 'min(100%, 420px)',
-              background: '#fffdf9',
-              color: '#282323',
-              padding: 28,
-              borderRadius: 12,
-              display: 'grid',
-              gap: 14,
-            }}
+  <div
+    role="presentation"
+    onClick={(event) => {
+      if (event.target === event.currentTarget) {
+        setAccountOpen(false)
+      }
+    }}
+    style={{
+      position: 'fixed',
+      inset: 0,
+      zIndex: 1000,
+      background: 'rgba(15,12,12,.62)',
+      display: 'grid',
+      placeItems: 'center',
+      padding: 20,
+    }}
+  >
+    <form
+      onSubmit={handleAccountSubmit}
+      style={{
+        width: 'min(100%, 420px)',
+        background: '#fffdf9',
+        color: '#282323',
+        padding: 28,
+        borderRadius: 12,
+        display: 'grid',
+        gap: 14,
+      }}
+    >
+      <button
+        type="button"
+        onClick={() => setAccountOpen(false)}
+        style={{ justifySelf: 'end' }}
+      >
+        Kapat ×
+      </button>
+
+      <p className="eyebrow">SOLVERAINE ACCOUNT</p>
+
+      {profile ? (
+        <>
+          <h2>Tekrar hoş geldin.</h2>
+
+          <p style={{ fontSize: 14, lineHeight: 1.6 }}>
+            {profile.name}
+            <br />
+            {profile.email}
+          </p>
+
+          <button
+            type="button"
+            className="signup"
+            onClick={logout}
           >
-            <button
-              type="button"
-              onClick={() => setAccountOpen(false)}
-              style={{ justifySelf: 'end' }}
-            >
-              Kapat ×
-            </button>
+            Çıkış Yap
+          </button>
+        </>
+      ) : (
+        <>
+          <h2>
+            {authMode === 'signup'
+              ? 'Kendi alanını oluştur.'
+              : 'Seni tekrar görmek güzel.'}
+          </h2>
 
-            <p className="eyebrow">SOLVERAINE ACCOUNT</p>
+          <p style={{ fontSize: 13, lineHeight: 1.6 }}>
+            {authMode === 'signup'
+              ? 'Solveraine dünyasına katıl ve kendi güzellik alanını oluştur.'
+              : 'Solveraine hesabına giriş yap.'}
+          </p>
 
-            <h2>
-              {profile
-                ? 'Profil bilgilerin'
-                : 'Kendi alanını oluştur.'}
-            </h2>
-
-            <p style={{ fontSize: 13, lineHeight: 1.6 }}>
-              Bu prototipte profil bilgileri yalnızca bu
-              tarayıcıda saklanır. Henüz gerçek hesap veya
-              parola sistemi yoktur.
-            </p>
-
+          {authMode === 'signup' && (
             <label>
               Adın
               <input
@@ -1721,31 +1824,95 @@ function App() {
                 }}
               />
             </label>
+          )}
 
-            <label>
-              E-posta adresin
-              <input
-                type="email"
-                value={accountEmail}
-                onChange={(event) =>
-                  setAccountEmail(event.target.value)
-                }
-                required
-                style={{
-                  display: 'block',
-                  width: '100%',
-                  padding: 12,
-                  marginTop: 6,
-                }}
-              />
-            </label>
+          <label>
+            E-posta adresin
+            <input
+              type="email"
+              value={accountEmail}
+              onChange={(event) =>
+                setAccountEmail(event.target.value)
+              }
+              required
+              style={{
+                display: 'block',
+                width: '100%',
+                padding: 12,
+                marginTop: 6,
+              }}
+            />
+          </label>
 
-            <button className="signup" type="submit">
-              Profili kaydet
-            </button>
-          </form>
-        </div>
+          <label>
+            Şifren
+            <input
+              type="password"
+              value={accountPassword}
+              onChange={(event) =>
+                setAccountPassword(event.target.value)
+              }
+              required
+              minLength={6}
+              style={{
+                display: 'block',
+                width: '100%',
+                padding: 12,
+                marginTop: 6,
+              }}
+            />
+          </label>
+
+          {authMessage && (
+            <p
+              role="status"
+              style={{
+                fontSize: 13,
+                lineHeight: 1.5,
+                color: '#8a5b45',
+              }}
+            >
+              {authMessage}
+            </p>
+          )}
+
+          <button
+            className="signup"
+            type="submit"
+            disabled={authLoading}
+          >
+            {authLoading
+              ? 'Lütfen bekle...'
+              : authMode === 'signup'
+                ? 'Üye Ol'
+                : 'Giriş Yap'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setAuthMode(
+                authMode === 'signup' ? 'login' : 'signup'
+              )
+              setAuthMessage('')
+            }}
+            style={{
+              border: 'none',
+              background: 'transparent',
+              cursor: 'pointer',
+              padding: 8,
+              color: '#806b5d',
+            }}
+          >
+            {authMode === 'signup'
+              ? 'Zaten hesabın var mı? Giriş Yap'
+              : 'Henüz hesabın yok mu? Üye Ol'}
+          </button>
+        </>
       )}
+    </form>
+  </div>
+)}
 
       {premiumOpen && (
         <div
