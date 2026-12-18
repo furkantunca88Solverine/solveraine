@@ -568,13 +568,6 @@ function drawEffectMask(ctx, effect, landmarks, hands, width, height) {
   }
 }
 
-  
-
- 
-
-  
-
- 
 function App() {
   const [photo, setPhoto] = useState(null)
   const [mode, setMode] = useState('lipstick')
@@ -613,13 +606,14 @@ function App() {
       return []
     }
   })
+  const [userId, setUserId] = useState(null)
 
- const [profile, setProfile] = useState(null)
+  const [profile, setProfile] = useState(null)
 
-const [authMode, setAuthMode] = useState('login')
-const [accountPassword, setAccountPassword] = useState('')
-const [authLoading, setAuthLoading] = useState(false)
-const [authMessage, setAuthMessage] = useState('')
+  const [authMode, setAuthMode] = useState('login')
+  const [accountPassword, setAccountPassword] = useState('')
+  const [authLoading, setAuthLoading] = useState(false)
+  const [authMessage, setAuthMessage] = useState('')
 
   const [accountOpen, setAccountOpen] = useState(false)
   const [premiumOpen, setPremiumOpen] = useState(false)
@@ -637,43 +631,126 @@ const [authMessage, setAuthMessage] = useState('')
   const cameraStreamRef = useRef(null)
 
   useEffect(() => {
+    if (!userId) return
+
+    let cancelled = false
+
+    async function loadFavorites() {
+      const { data, error } = await supabase
+        .from('favorites')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+
+      if (error) {
+        console.error('Favoriler yüklenemedi:', error)
+        setStatus('Favorilerin buluttan yüklenemedi. Tekrar deneyebilirsin.')
+        return
+      }
+
+      if (cancelled) return
+
+      const cloudLooks = (data || []).map((item) => ({
+        id: String(item.look_id),
+        name: item.name,
+        settings: item.settings,
+        createdAt: item.created_at
+          ? new Date(item.created_at).toLocaleDateString('tr-TR')
+          : '',
+      }))
+
+      let localLooks = []
+      try {
+        localLooks = JSON.parse(
+          localStorage.getItem('solveraine-favorites') || '[]'
+        )
+      } catch {
+        localLooks = []
+      }
+
+      const cloudIds = new Set(cloudLooks.map((look) => String(look.id)))
+      const localOnlyLooks = localLooks.filter(
+        (look) => !cloudIds.has(String(look.id))
+      )
+
+      if (localOnlyLooks.length) {
+        const rowsToInsert = localOnlyLooks.slice(0, 20).map((look) => ({
+          user_id: userId,
+          look_id: String(look.id),
+          name: look.name,
+          settings: look.settings,
+        }))
+
+        const { error: migrationError } = await supabase
+          .from('favorites')
+          .insert(rowsToInsert)
+
+        if (migrationError) {
+          console.error('Eski favoriler buluta aktarılamadı:', migrationError)
+        }
+      }
+
+      if (cancelled) return
+
+      const mergedLooks = [...cloudLooks, ...localOnlyLooks]
+        .filter(
+          (look, index, list) =>
+            list.findIndex(
+              (item) => String(item.id) === String(look.id)
+            ) === index
+        )
+        .slice(0, 20)
+
+      setFavorites(mergedLooks)
+    }
+
+    loadFavorites()
+
+    return () => {
+      cancelled = true
+    }
+  }, [userId])
+
+  useEffect(() => {
     localStorage.setItem(
       'solveraine-favorites',
       JSON.stringify(favorites)
     )
   }, [favorites])
 
- useEffect(() => {
-  supabase.auth.getSession().then(({ data }) => {
-    const user = data.session?.user
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      const user = data.session?.user
+      setUserId(user?.id || null)
 
-    setProfile(
-      user
-        ? {
-            name: user.user_metadata?.full_name || user.email,
-            email: user.email,
-          }
-        : null
-    )
-  })
+      setProfile(
+        user
+          ? {
+              name: user.user_metadata?.full_name || user.email,
+              email: user.email,
+            }
+          : null
+      )
+    })
 
-  const {
-    data: { subscription },
-  } = supabase.auth.onAuthStateChange((_event, session) => {
-    const user = session?.user
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user
+      setUserId(user?.id || null)
 
-    setProfile(
-      user
-        ? {
-            name: user.user_metadata?.full_name || user.email,
-            email: user.email,
-          }
-        : null
-    )
-  })
+      setProfile(
+        user
+          ? {
+              name: user.user_metadata?.full_name || user.email,
+              email: user.email,
+            }
+          : null
+      )
+    })
 
-  return () => subscription.unsubscribe()
-}, [])
+    return () => subscription.unsubscribe()
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -930,8 +1007,7 @@ const [authMessage, setAuthMessage] = useState('')
       setLoading(false)
     }
   }
-
-  function removePhoto() {
+   function removePhoto() {
     setPhoto(null)
     setLandmarks(null)
     setHands([])
@@ -1002,7 +1078,7 @@ const [authMessage, setAuthMessage] = useState('')
     setStatus('Görünümün başarıyla kaydedildi!')
   }
 
-  function saveFavoriteLook() {
+  async function saveFavoriteLook() {
     const active = Object.keys(settings).filter(
       (key) => settings[key].enabled
     )
@@ -1020,6 +1096,29 @@ const [authMessage, setAuthMessage] = useState('')
     }
 
     setFavorites((current) => [look, ...current].slice(0, 20))
+
+    if (userId) {
+      const { error } = await supabase
+        .from('favorites')
+        .insert({
+          user_id: userId,
+          look_id: String(look.id),
+          name: look.name,
+          settings: look.settings,
+        })
+
+      if (error) {
+        console.error('Favori buluta kaydedilemedi:', error)
+        setStatus(
+          'Favori bu cihazda saklandı ancak hesabına aktarılamadı.'
+        )
+        return
+      }
+
+      setStatus('Görünümün hesabına kaydedildi!')
+      return
+    }
+
     setStatus('Görünümün favorilerine kaydedildi.')
   }
 
@@ -1030,94 +1129,110 @@ const [authMessage, setAuthMessage] = useState('')
     )
   }
 
-  function deleteFavorite(id) {
+  async function deleteFavorite(id) {
     setFavorites((current) =>
-      current.filter((look) => look.id !== id)
+      current.filter((look) => String(look.id) !== String(id))
     )
+
+    if (userId) {
+      const { error } = await supabase
+        .from('favorites')
+        .delete()
+        .eq('user_id', userId)
+        .eq('look_id', String(id))
+
+      if (error) {
+        console.error('Favori buluttan silinemedi:', error)
+        setStatus('Favori bu cihazdan silindi ancak buluttan silinemedi.')
+        return
+      }
+    }
+
+    setStatus('Favori görünümün silindi.')
   }
 
- async function handleAccountSubmit(event) {
-  event.preventDefault()
+  async function handleAccountSubmit(event) {
+    event.preventDefault()
 
-  setAuthLoading(true)
-  setAuthMessage('')
+    setAuthLoading(true)
+    setAuthMessage('')
 
-  const email = accountEmail.trim()
-  const password = accountPassword
+    const email = accountEmail.trim()
+    const password = accountPassword
 
-  try {
-    if (!email || !password) {
-      setAuthMessage('E-posta ve şifre alanlarını doldur.')
+    try {
+      if (!email || !password) {
+        setAuthMessage('E-posta ve şifre alanlarını doldur.')
+        return
+      }
+
+      if (authMode === 'signup') {
+        if (!accountName.trim()) {
+          setAuthMessage('Lütfen adını da gir.')
+          return
+        }
+
+        if (password.length < 6) {
+          setAuthMessage('Şifren en az 6 karakter olmalı.')
+          return
+        }
+
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: accountName.trim(),
+            },
+            emailRedirectTo: 'https://solveraine.pages.dev',
+          },
+        })
+
+        if (error) throw error
+
+        if (!data.session) {
+          setAuthMessage(
+            'Kayıt başarılı! E-posta adresine gönderdiğimiz doğrulama bağlantısına tıkla.'
+          )
+        } else {
+          setAuthMessage('Hesabın oluşturuldu. Hoş geldin!')
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        })
+
+        if (error) throw error
+
+        setAccountOpen(false)
+        setAccountPassword('')
+        setAuthMessage('')
+        setStatus('Solveraine hesabına başarıyla giriş yaptın.')
+      }
+    } catch (error) {
+      setAuthMessage(
+        error.message || 'Bir hata oluştu. Tekrar dene.'
+      )
+    } finally {
+      setAuthLoading(false)
+    }
+  }
+
+  async function logout() {
+    const { error } = await supabase.auth.signOut()
+
+    if (error) {
+      setStatus('Çıkış yapılamadı: ' + error.message)
       return
     }
 
-    if (authMode === 'signup') {
-      if (!accountName.trim()) {
-        setAuthMessage('Lütfen adını da gir.')
-        return
-      }
-
-      if (password.length < 6) {
-        setAuthMessage('Şifren en az 6 karakter olmalı.')
-        return
-      }
-
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            full_name: accountName.trim(),
-          },
-          emailRedirectTo: 'https://solveraine.pages.dev',
-        },
-      })
-
-      if (error) throw error
-
-      if (!data.session) {
-        setAuthMessage(
-          'Kayıt başarılı! E-posta adresine gönderdiğimiz doğrulama bağlantısına tıkla.'
-        )
-      } else {
-        setAuthMessage('Hesabın oluşturuldu. Hoş geldin!')
-      }
-    } else {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      })
-
-      if (error) throw error
-
-      setAccountOpen(false)
-      setAccountPassword('')
-      setAuthMessage('')
-      setStatus('Solveraine hesabına başarıyla giriş yaptın.')
-    }
-  } catch (error) {
-    setAuthMessage(
-      error.message || 'Bir hata oluştu. Tekrar dene.'
-    )
-  } finally {
-    setAuthLoading(false)
+    setAccountOpen(false)
+    setAccountPassword('')
+    setAccountName('')
+    setAccountEmail('')
+    setStatus('Hesabından çıkış yaptın.')
   }
-}
-
-async function logout() {
-  const { error } = await supabase.auth.signOut()
-
-  if (error) {
-    setStatus('Çıkış yapılamadı: ' + error.message)
-    return
-  }
-
-  setAccountOpen(false)
-  setAccountPassword('')
-  setAccountName('')
-  setAccountEmail('')
-  setStatus('Hesabından çıkış yaptın.')
-}
 
   async function openCamera() {
     setCameraError('')
@@ -1734,185 +1849,184 @@ async function logout() {
 
         <span>© 2026 SOLVERAINE</span>
       </footer>
-
-      {accountOpen && (
-  <div
-    role="presentation"
-    onClick={(event) => {
-      if (event.target === event.currentTarget) {
-        setAccountOpen(false)
-      }
-    }}
-    style={{
-      position: 'fixed',
-      inset: 0,
-      zIndex: 1000,
-      background: 'rgba(15,12,12,.62)',
-      display: 'grid',
-      placeItems: 'center',
-      padding: 20,
-    }}
-  >
-    <form
-      onSubmit={handleAccountSubmit}
-      style={{
-        width: 'min(100%, 420px)',
-        background: '#fffdf9',
-        color: '#282323',
-        padding: 28,
-        borderRadius: 12,
-        display: 'grid',
-        gap: 14,
-      }}
-    >
-      <button
-        type="button"
-        onClick={() => setAccountOpen(false)}
-        style={{ justifySelf: 'end' }}
-      >
-        Kapat ×
-      </button>
-
-      <p className="eyebrow">SOLVERAINE ACCOUNT</p>
-
-      {profile ? (
-        <>
-          <h2>Tekrar hoş geldin.</h2>
-
-          <p style={{ fontSize: 14, lineHeight: 1.6 }}>
-            {profile.name}
-            <br />
-            {profile.email}
-          </p>
-
-          <button
-            type="button"
-            className="signup"
-            onClick={logout}
-          >
-            Çıkış Yap
-          </button>
-        </>
-      ) : (
-        <>
-          <h2>
-            {authMode === 'signup'
-              ? 'Kendi alanını oluştur.'
-              : 'Seni tekrar görmek güzel.'}
-          </h2>
-
-          <p style={{ fontSize: 13, lineHeight: 1.6 }}>
-            {authMode === 'signup'
-              ? 'Solveraine dünyasına katıl ve kendi güzellik alanını oluştur.'
-              : 'Solveraine hesabına giriş yap.'}
-          </p>
-
-          {authMode === 'signup' && (
-            <label>
-              Adın
-              <input
-                value={accountName}
-                onChange={(event) =>
-                  setAccountName(event.target.value)
-                }
-                required
-                style={{
-                  display: 'block',
-                  width: '100%',
-                  padding: 12,
-                  marginTop: 6,
-                }}
-              />
-            </label>
-          )}
-
-          <label>
-            E-posta adresin
-            <input
-              type="email"
-              value={accountEmail}
-              onChange={(event) =>
-                setAccountEmail(event.target.value)
-              }
-              required
-              style={{
-                display: 'block',
-                width: '100%',
-                padding: 12,
-                marginTop: 6,
-              }}
-            />
-          </label>
-
-          <label>
-            Şifren
-            <input
-              type="password"
-              value={accountPassword}
-              onChange={(event) =>
-                setAccountPassword(event.target.value)
-              }
-              required
-              minLength={6}
-              style={{
-                display: 'block',
-                width: '100%',
-                padding: 12,
-                marginTop: 6,
-              }}
-            />
-          </label>
-
-          {authMessage && (
-            <p
-              role="status"
-              style={{
-                fontSize: 13,
-                lineHeight: 1.5,
-                color: '#8a5b45',
-              }}
-            >
-              {authMessage}
-            </p>
-          )}
-
-          <button
-            className="signup"
-            type="submit"
-            disabled={authLoading}
-          >
-            {authLoading
-              ? 'Lütfen bekle...'
-              : authMode === 'signup'
-                ? 'Üye Ol'
-                : 'Giriş Yap'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setAuthMode(
-                authMode === 'signup' ? 'login' : 'signup'
-              )
-              setAuthMessage('')
-            }}
+       {accountOpen && (
+        <div
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setAccountOpen(false)
+            }
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 1000,
+            background: 'rgba(15,12,12,.62)',
+            display: 'grid',
+            placeItems: 'center',
+            padding: 20,
+          }}
+        >
+          <form
+            onSubmit={handleAccountSubmit}
             style={{
-              border: 'none',
-              background: 'transparent',
-              cursor: 'pointer',
-              padding: 8,
-              color: '#806b5d',
+              width: 'min(100%, 420px)',
+              background: '#fffdf9',
+              color: '#282323',
+              padding: 28,
+              borderRadius: 12,
+              display: 'grid',
+              gap: 14,
             }}
           >
-            {authMode === 'signup'
-              ? 'Zaten hesabın var mı? Giriş Yap'
-              : 'Henüz hesabın yok mu? Üye Ol'}
-          </button>
-        </>
+            <button
+              type="button"
+              onClick={() => setAccountOpen(false)}
+              style={{ justifySelf: 'end' }}
+            >
+              Kapat ×
+            </button>
+
+            <p className="eyebrow">SOLVERAINE ACCOUNT</p>
+
+            {profile ? (
+              <>
+                <h2>Tekrar hoş geldin.</h2>
+
+                <p style={{ fontSize: 14, lineHeight: 1.6 }}>
+                  {profile.name}
+                  <br />
+                  {profile.email}
+                </p>
+
+                <button
+                  type="button"
+                  className="signup"
+                  onClick={logout}
+                >
+                  Çıkış Yap
+                </button>
+              </>
+            ) : (
+              <>
+                <h2>
+                  {authMode === 'signup'
+                    ? 'Kendi alanını oluştur.'
+                    : 'Seni tekrar görmek güzel.'}
+                </h2>
+
+                <p style={{ fontSize: 13, lineHeight: 1.6 }}>
+                  {authMode === 'signup'
+                    ? 'Solveraine dünyasına katıl ve kendi güzellik alanını oluştur.'
+                    : 'Solveraine hesabına giriş yap.'}
+                </p>
+
+                {authMode === 'signup' && (
+                  <label>
+                    Adın
+                    <input
+                      value={accountName}
+                      onChange={(event) =>
+                        setAccountName(event.target.value)
+                      }
+                      required
+                      style={{
+                        display: 'block',
+                        width: '100%',
+                        padding: 12,
+                        marginTop: 6,
+                      }}
+                    />
+                  </label>
+                )}
+
+                <label>
+                  E-posta adresin
+                  <input
+                    type="email"
+                    value={accountEmail}
+                    onChange={(event) =>
+                      setAccountEmail(event.target.value)
+                    }
+                    required
+                    style={{
+                      display: 'block',
+                      width: '100%',
+                      padding: 12,
+                      marginTop: 6,
+                    }}
+                  />
+                </label>
+
+                <label>
+                  Şifren
+                  <input
+                    type="password"
+                    value={accountPassword}
+                    onChange={(event) =>
+                      setAccountPassword(event.target.value)
+                    }
+                    required
+                    minLength={6}
+                    style={{
+                      display: 'block',
+                      width: '100%',
+                      padding: 12,
+                      marginTop: 6,
+                    }}
+                  />
+                </label>
+
+                {authMessage && (
+                  <p
+                    role="status"
+                    style={{
+                      fontSize: 13,
+                      lineHeight: 1.5,
+                      color: '#8a5b45',
+                    }}
+                  >
+                    {authMessage}
+                  </p>
+                )}
+
+                <button
+                  className="signup"
+                  type="submit"
+                  disabled={authLoading}
+                >
+                  {authLoading
+                    ? 'Lütfen bekle...'
+                    : authMode === 'signup'
+                      ? 'Üye Ol'
+                      : 'Giriş Yap'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode(
+                      authMode === 'signup' ? 'login' : 'signup'
+                    )
+                    setAuthMessage('')
+                  }}
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    cursor: 'pointer',
+                    padding: 8,
+                    color: '#806b5d',
+                  }}
+                >
+                  {authMode === 'signup'
+                    ? 'Zaten hesabın var mı? Giriş Yap'
+                    : 'Henüz hesabın yok mu? Üye Ol'}
+                </button>
+              </>
+            )}
+          </form>
+        </div>
       )}
-    </form>
-  </div>
-)}
 
       {premiumOpen && (
         <div
