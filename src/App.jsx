@@ -1147,6 +1147,74 @@ function App() {
     setStatus('Görünümün başarıyla kaydedildi!')
   }
 
+async function saveFavoriteLook() {
+  const active = Object.keys(settings).filter(
+    (key) => settings[key].enabled
+  )
+
+  if (!active.length) {
+    setStatus('Önce en az bir makyaj efekti uygula.')
+    return
+  }
+
+  if (entitlementLoading) {
+    setStatus('Hesap bilgilerin yükleniyor, lütfen bekle.')
+    return
+  }
+
+  const look = {
+    id: Date.now(),
+    name: `Görünüm ${favorites.length + 1}`,
+    createdAt: new Date().toLocaleDateString('tr-TR'),
+    settings: JSON.parse(JSON.stringify(settings)),
+  }
+
+  // Hesaba giriş yapmış kullanıcı
+  if (userId) {
+    const { error } = await supabase.rpc('save_favorite', {
+      p_look_id: String(look.id),
+      p_name: look.name,
+      p_settings: look.settings,
+    })
+
+    if (error) {
+      console.error('Favori kaydedilemedi:', error)
+
+      if (
+        error.message?.includes('FREE_FAVORITE_LIMIT_REACHED')
+      ) {
+        setStatus(
+          'Ücretsiz favori sınırına ulaştın. Premium ile sınırsız favori kaydedebilirsin.'
+        )
+        setPremiumOpen(true)
+        return
+      }
+
+      setStatus('Favori kaydedilemedi. Lütfen tekrar dene.')
+      return
+    }
+
+    setFavorites((current) =>
+      isPremium
+        ? [look, ...current]
+        : [look, ...current].slice(0, 20)
+    )
+
+    setStatus('Görünümün hesabına kaydedildi!')
+    return
+  }
+
+  // Misafir kullanıcı
+  if (favorites.length >= 20) {
+    setStatus(
+      'Ücretsiz favori sınırına ulaştın. Favorilerini kaydetmek için hesabına giriş yapabilirsin.'
+    )
+    return
+  }
+
+  setFavorites((current) => [look, ...current])
+  setStatus('Görünümün favorilerine kaydedildi.')
+}
  
 
 function applyFavoriteLook(look) {
