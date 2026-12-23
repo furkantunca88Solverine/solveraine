@@ -569,6 +569,8 @@ function drawEffectMask(ctx, effect, landmarks, hands, width, height) {
 }
 
 function App() {
+  const [isPremium, setIsPremium] = useState(false)
+  const [entitlementLoading, setEntitlementLoading] = useState(false)
   const [photo, setPhoto] = useState(null)
   const [mode, setMode] = useState('lipstick')
 
@@ -630,27 +632,53 @@ function App() {
   const videoRef = useRef(null)
   const cameraStreamRef = useRef(null)
 
-  useEffect(() => {
-    if (!userId) return
+ useEffect(() => {
+  let cancelled = false
 
-    let cancelled = false
+  async function loadAccountData() {
+    if (!userId) {
+      setIsPremium(false)
+      setEntitlementLoading(false)
+      return
+    }
 
-    async function loadFavorites() {
+    setEntitlementLoading(true)
+
+    try {
+      // 1. Kullanıcının Premium durumunu kontrol et
+      const { data: entitlement, error: entitlementError } =
+        await supabase
+          .from('user_entitlements')
+          .select('is_premium, premium_until')
+          .eq('user_id', userId)
+          .maybeSingle()
+
+      if (entitlementError) throw entitlementError
+
+      const premiumActive = Boolean(
+        entitlement?.is_premium &&
+        (
+          !entitlement.premium_until ||
+          new Date(entitlement.premium_until).getTime() > Date.now()
+        )
+      )
+
+      if (cancelled) return
+
+      setIsPremium(premiumActive)
+
+      // 2. Hesaptaki favorileri getir
       const { data, error } = await supabase
         .from('favorites')
         .select('*')
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
 
-      if (error) {
-        console.error('Favoriler yüklenemedi:', error)
-        setStatus('Favorilerin buluttan yüklenemedi. Tekrar deneyebilirsin.')
-        return
-      }
+      if (error) throw error
 
       if (cancelled) return
 
-      const cloudLooks = (data || []).map((item) => ({
+      const cloudLooks = (data || []).map(item => ({
         id: String(item.look_id),
         name: item.name,
         settings: item.settings,
@@ -659,57 +687,98 @@ function App() {
           : '',
       }))
 
-      let localLooks = []
-      try {
-        localLooks = JSON.parse(
-          localStorage.getItem('solveraine-favorites') || '[]'
-        )
-      } catch {
-        localLooks = []
-      }
-
-      const cloudIds = new Set(cloudLooks.map((look) => String(look.id)))
-      const localOnlyLooks = localLooks.filter(
-        (look) => !cloudIds.has(String(look.id))
+      // 3. Cihazdaki eski favorileri hesaba aktar
+      const localLooks = JSON.parse(
+        localStorage.getItem('solveraine-favorites') || '[]'
       )
 
-      if (localOnlyLooks.length) {
-        const rowsToInsert = localOnlyLooks.slice(0, 20).map((look) => ({
-          user_id: userId,
-          look_id: String(look.id),
-          name: look.name,
-          settings: look.settings,
-        }))
+      const cloudIds = new Set(
+        cloudLooks.map(look => String(look.id))
+      )
 
-        const { error: migrationError } = await supabase
-          .from('favorites')
-          .insert(rowsToInsert)
+      const localOnlyLooks = localLooks.filter(
+        look => !cloudIds.has(String(look.id))
+      )
+
+      for (const look of localOnlyLooks) {
+        const { error: migrationError } = await supabase.rpc(
+          'save_favorite',
+          {
+            p_look_id: String(look.id),
+            p_name: look.name,
+            p_settings: look.settings,
+          }
+        )
 
         if (migrationError) {
-          console.error('Eski favoriler buluta aktarılamadı:', migrationError)
+          console.error('Favori aktarım hatası:', migrationError)
+
+          if (
+            migrationError.message?.includes(
+              'FREE_FAVORITE_LIMIT_REACHED'
+            )
+          ) {
+            break
+          }
         }
       }
 
+      // 4. Aktarım sonrası favorileri yeniden getir
+      const { data: refreshedData, error: refreshError } =
+        await supabase
+          .from('favorites')
+          .select('*')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+
+      if (refreshError) throw refreshError
+
       if (cancelled) return
 
-      const mergedLooks = [...cloudLooks, ...localOnlyLooks]
-        .filter(
-          (look, index, list) =>
-            list.findIndex(
-              (item) => String(item.id) === String(look.id)
-            ) === index
-        )
-        .slice(0, 20)
+      const refreshedCloudLooks = (refreshedData || []).map(item => ({
+        id: String(item.look_id),
+        name: item.name,
+        settings: item.settings,
+        createdAt: item.created_at
+          ? new Date(item.created_at).toLocaleDateString('tr-TR')
+          : '',
+      }))
 
-      setFavorites(mergedLooks)
+      const refreshedIds = new Set(
+        refreshedCloudLooks.map(look => String(look.id))
+      )
+
+      const remainingLocalLooks = localLooks.filter(
+        look => !refreshedIds.has(String(look.id))
+      )
+
+      const mergedLooks = [
+        ...refreshedCloudLooks,
+        ...remainingLocalLooks,
+      ]
+
+      setFavorites(
+        premiumActive
+          ? mergedLooks
+          : mergedLooks.slice(0, 20)
+      )
+
+    } catch (error) {
+      console.error('Hesap verileri yüklenemedi:', error)
+      setStatus('Hesap bilgilerin yüklenirken bir sorun oluştu.')
+    } finally {
+      if (!cancelled) {
+        setEntitlementLoading(false)
+      }
     }
+  }
 
-    loadFavorites()
+  loadAccountData()
 
-    return () => {
-      cancelled = true
-    }
-  }, [userId])
+  return () => {
+    cancelled = true
+  }
+}, [userId])
 
   useEffect(() => {
     localStorage.setItem(
@@ -1078,49 +1147,7 @@ function App() {
     setStatus('Görünümün başarıyla kaydedildi!')
   }
 
-  async function saveFavoriteLook() {
-    const active = Object.keys(settings).filter(
-      (key) => settings[key].enabled
-    )
-
-    if (!active.length) {
-      setStatus('Önce en az bir makyaj efekti uygula.')
-      return
-    }
-
-    const look = {
-      id: Date.now(),
-      name: `Görünüm ${favorites.length + 1}`,
-      createdAt: new Date().toLocaleDateString('tr-TR'),
-      settings: JSON.parse(JSON.stringify(settings)),
-    }
-
-    setFavorites((current) => [look, ...current].slice(0, 20))
-
-    if (userId) {
-      const { error } = await supabase
-        .from('favorites')
-        .insert({
-          user_id: userId,
-          look_id: String(look.id),
-          name: look.name,
-          settings: look.settings,
-        })
-
-      if (error) {
-        console.error('Favori buluta kaydedilemedi:', error)
-        setStatus(
-          'Favori bu cihazda saklandı ancak hesabına aktarılamadı.'
-        )
-        return
-      }
-
-      setStatus('Görünümün hesabına kaydedildi!')
-      return
-    }
-
-    setStatus('Görünümün favorilerine kaydedildi.')
-  }
+ 
 
 function applyFavoriteLook(look) {
   console.log('Yüklenmek istenen favori:', look)
@@ -1748,6 +1775,18 @@ function applyFavoriteLook(look) {
         <p className="eyebrow">YOUR PERSONAL COLLECTION</p>
 
         <h2>Favori görünümlerin.</h2>
+        <p
+  style={{
+    color: '#8c6c4a',
+    fontSize: '14px',
+    fontWeight: 600,
+    margin: '15px 0 25px',
+  }}
+>
+  {isPremium
+    ? 'PREMIUM · Sınırsız favori'
+    : `Ücretsiz plan · ${favorites.length}/20 favori`}
+</p>
 
         <p>
           Beğendiğin renk kombinasyonlarını bu cihazda sakla
@@ -2089,27 +2128,30 @@ function applyFavoriteLook(look) {
             </p>
 
             <h2>Solveraine Premium</h2>
+<p>
+  Solveraine Premium ile güzellik deneyimini bir üst
+  seviyeye taşı.
+</p>
 
-            <p>
-              Daha fazla görünüm, sınırsız favori,
-              gelişmiş makyaj koleksiyonları ve marka
-              iş birlikleri için hazırlanıyor.
-            </p>
+<div className="premium-features">
+  <p>✦ Sınırsız favori kaydetme</p>
+  <p>✦ Özel makyaj koleksiyonları</p>
+  <p>✦ Daha fazla görünüm ve stil seçeneği</p>
+  <p>✦ Gelecekte sunulacak özel ayrıcalıklar</p>
+</div>
 
-            <p>
-              <strong>
-                Premium üyelik ve ödeme sistemi henüz aktif değil.
-              </strong>{' '}
-              Gerçek ödeme almadan önce güvenli sunucu ve
-              ödeme sağlayıcısı entegrasyonu kurulacak.
-            </p>
+<p>
+  <strong>Premium üyelik şu anda test aşamasındadır.</strong>{' '}
+  Ödeme sistemi henüz aktif değildir. Premium erişimi
+  şimdilik sistem üzerinden tanımlanmaktadır.
+</p>
 
-            <button
-              className="signup"
-              onClick={() => setPremiumOpen(false)}
-            >
-              Anladım
-            </button>
+<button
+  className="signup"
+  onClick={() => setPremiumOpen(false)}
+>
+  Anladım
+</button>
           </div>
         </div>
       )}

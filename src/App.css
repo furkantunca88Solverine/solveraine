@@ -847,3 +847,18 @@ footer span {
     justify-content: center;
   }
 }
+/* FAVORİLER PLAN BİLGİSİ */
+#favoriler .favorite-plan-info {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: relative;
+  width: 100%;
+  max-width: none;
+  margin: 12px auto 30px !important;
+  color: #8c6c4a !important;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px !important;
+  line-height: 1.8;
+  text-align: center;
+}
