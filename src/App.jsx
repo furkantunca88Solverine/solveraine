@@ -1122,13 +1122,34 @@ function App() {
     setStatus('Görünümün favorilerine kaydedildi.')
   }
 
-  function applyFavoriteLook(look) {
-    setSettings(look.settings)
-    setStatus(
-      `${look.name} görünümü yüklendi. Yeni fotoğraf için tekrar algılama yapmalısın.`
-    )
+function applyFavoriteLook(look) {
+  console.log('Yüklenmek istenen favori:', look)
+
+  if (!look || !look.settings || typeof look.settings !== 'object') {
+    setStatus('Bu favori görünüm yüklenemedi.')
+    return
   }
 
+  setSettings((current) => {
+    const updated = { ...current }
+
+    Object.keys(current).forEach((key) => {
+      const savedEffect = look.settings[key]
+
+      if (savedEffect && typeof savedEffect === 'object') {
+        updated[key] = {
+          ...current[key],
+          ...savedEffect,
+        }
+      }
+    })
+
+    return updated
+  })
+
+  setShowOriginal(false)
+  setStatus(`${look.name} görünümü başarıyla yüklendi.`)
+}
   async function deleteFavorite(id) {
     setFavorites((current) =>
       current.filter((look) => String(look.id) !== String(id))
@@ -1769,12 +1790,13 @@ function App() {
                     .join(' · ')}
                 </p>
 
-                <button
-                  className="change-photo"
-                  onClick={() => applyFavoriteLook(look)}
-                >
-                  Görünümü yükle
-                </button>
+              <button
+  type="button"
+  className="change-photo"
+  onClick={() => applyFavoriteLook(look)}
+>
+  Görünümü yükle
+</button>
 
                 <button
                   className="change-photo"
