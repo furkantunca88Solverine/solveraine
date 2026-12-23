@@ -1106,7 +1106,7 @@ function App() {
     })
 
     setStatus('Tüm makyaj efektleri sıfırlandı.')
-  }
+  }console.log('SAVE FAVORITE FUNCTION SCOPE TEST')
 
   function saveResult() {
     const image = imageRef.current
@@ -1266,7 +1266,41 @@ function applyFavoriteLook(look) {
 
     setStatus('Favori görünümün silindi.')
   }
+async function saveProfileName() {
+  const newName = accountName.trim()
 
+  if (!newName) {
+    setAuthMessage('Lütfen geçerli bir isim gir.')
+    return
+  }
+
+  setAuthLoading(true)
+  setAuthMessage('')
+
+  try {
+    const { error } = await supabase.auth.updateUser({
+      data: {
+        full_name: newName,
+      },
+    })
+
+    if (error) throw error
+
+    setProfile((current) => ({
+      ...current,
+      name: newName,
+    }))
+
+    setAccountName(newName)
+    setAuthMessage('İsmin başarıyla güncellendi!')
+    setStatus('Profil ismin güncellendi.')
+  } catch (error) {
+    console.error('Profil güncellenemedi:', error)
+    setAuthMessage(error.message || 'İsim güncellenemedi.')
+  } finally {
+    setAuthLoading(false)
+  }
+}
   async function handleAccountSubmit(event) {
     event.preventDefault()
 
@@ -2019,24 +2053,62 @@ function applyFavoriteLook(look) {
             <p className="eyebrow">SOLVERAINE ACCOUNT</p>
 
             {profile ? (
-              <>
-                <h2>Tekrar hoş geldin.</h2>
+  <>
+    <h2>Tekrar hoş geldin.</h2>
 
-                <p style={{ fontSize: 14, lineHeight: 1.6 }}>
-                  {profile.name}
-                  <br />
-                  {profile.email}
-                </p>
+    <p style={{ fontSize: 14, lineHeight: 1.6 }}>
+      {profile.email}
+    </p>
 
-                <button
-                  type="button"
-                  className="signup"
-                  onClick={logout}
-                >
-                  Çıkış Yap
-                </button>
-              </>
-            ) : (
+    <label>
+      Görünen adın
+      <input
+        value={accountName}
+        onChange={(event) =>
+          setAccountName(event.target.value)
+        }
+        maxLength={40}
+        required
+        style={{
+          display: 'block',
+          width: '100%',
+          padding: 12,
+          marginTop: 6,
+        }}
+      />
+    </label>
+
+    {authMessage && (
+      <p
+        role="status"
+        style={{
+          fontSize: 13,
+          lineHeight: 1.5,
+          color: '#8a5b45',
+        }}
+      >
+        {authMessage}
+      </p>
+    )}
+
+    <button
+      type="button"
+      className="signup"
+      onClick={saveProfileName}
+      disabled={authLoading}
+    >
+      {authLoading ? 'Kaydediliyor...' : 'İsmi Kaydet'}
+    </button>
+
+    <button
+      type="button"
+      className="signup"
+      onClick={logout}
+    >
+      Çıkış Yap
+    </button>
+  </>
+) : (
               <>
                 <h2>
                   {authMode === 'signup'
