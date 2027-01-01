@@ -1486,7 +1486,63 @@ async function saveProfileName() {
 
   const currentPalette = palettes[mode]
   const currentSetting = settings[mode]
+const catalogProducts = {
+  'Ruj Koleksiyonu': [
+    {
+      brand: 'Maybelline New York',
+      name: 'Super Stay Matte Ink',
+      detail: 'Uzun süre kalıcılık hedefleyen, yoğun renkli mat likit ruj.',
+      shades: '30 renk seçeneği',
+      url: 'https://www.maybelline.com/lip-makeup/lipstick/superstay-matte-ink-liquid-lipstick',
+    },
+    {
+      brand: "L'Oréal Paris",
+      name: 'Colour Riche Satin',
+      detail: 'Nemlendirici içeriklerle zenginleştirilmiş saten bitişli ruj.',
+      shades: '52 renk seçeneği',
+      url: 'https://www.lorealparisusa.com/makeup/lip-color/lipstick/colour-riche-lipcolour',
+    },
+  ],
 
+  'Fondöten': [
+    {
+      brand: 'Maybelline New York',
+      name: 'Fit Me Matte + Poreless',
+      detail: 'Doğal mat bitişli, orta kapatıcılığa sahip fondöten.',
+      shades: '40 ton seçeneği',
+      url: 'https://www.maybelline.com/face-makeup/foundation-makeup/fit-me-matte-poreless-foundation',
+    },
+    {
+      brand: 'Maybelline New York',
+      name: 'Fit Me Dewy + Smooth',
+      detail: 'Aydınlık ve nemli bitişli, orta kapatıcılığa sahip fondöten.',
+      shades: '20 ton seçeneği',
+      url: 'https://www.maybelline.com/face-makeup/foundation-makeup/fit-me-dewy-smooth-foundation',
+    },
+  ],
+
+  'Allık': [
+    {
+      brand: 'Maybelline New York',
+      name: 'Fit Me Blush',
+      detail: 'Doğal ve ışıltılı görünüm sunan toz allık.',
+      shades: '10 renk seçeneği',
+      url: 'https://www.maybelline.com/face-makeup/blush-and-bronzer/fit-me-blush',
+    },
+  ],
+
+  'Göz Makyajı': [
+    {
+      brand: 'Maybelline New York',
+      name: 'Lash Sensational Sky High',
+      detail: 'Kirpiklere uzunluk ve hacim görünümü kazandırmayı hedefleyen maskara.',
+      shades: '9 renk seçeneği',
+      url: 'https://www.maybelline.com/eye-makeup/mascara/lash-sensational-sky-high-mascara',
+    },
+  ],
+
+  'Oje Koleksiyonu': [],
+}
   return (
     <main>
     {catalogCategory && (
@@ -1524,9 +1580,54 @@ async function saveProfileName() {
       {catalogCategory}
     </h1>
 
-    <p style={{ color: '#82766b' }}>
-      Keşfetmeye değer güzellik ürünleri yakında burada.
-    </p>
+    <div
+  style={{
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+    gap: '24px',
+    marginTop: '45px',
+  }}
+>
+  {(catalogProducts[catalogCategory] || []).map((product, index) => (
+    <article
+      key={index}
+      style={{
+        background: '#fff',
+        padding: '28px',
+        borderRadius: '16px',
+        border: '1px solid #e8dfd5',
+      }}
+    >
+      <p style={{ color: '#a18b78', fontSize: '12px' }}>
+        {product.brand}
+      </p>
+
+      <h2 style={{ fontFamily: 'Playfair Display, serif' }}>
+        {product.name}
+      </h2>
+
+      <p style={{ color: '#82766b', lineHeight: 1.6 }}>
+        {product.detail}
+      </p>
+
+      <p>{product.shades}</p>
+
+      <a
+        href={product.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{ color: '#8b705c' }}
+      >
+        Ürünü incele →
+      </a>
+    </article>
+  ))}
+
+  {(!catalogProducts[catalogCategory] ||
+    catalogProducts[catalogCategory].length === 0) && (
+    <p>Bu kategoride ürünler yakında eklenecek.</p>
+  )}
+</div>
   </section>
 )}
     {!catalogCategory && (
