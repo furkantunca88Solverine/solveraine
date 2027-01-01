@@ -1588,40 +1588,121 @@ const catalogProducts = {
     marginTop: '45px',
   }}
 >
-  {(catalogProducts[catalogCategory] || []).map((product, index) => (
-    <article
-      key={index}
+ {(catalogProducts[catalogCategory] || []).map((product, index) => (
+  <article
+    key={`${product.brand}-${product.name}-${index}`}
+    style={{
+      background: '#fff',
+      padding: '18px',
+      borderRadius: '16px',
+      border: '1px solid #e8dfd5',
+      overflow: 'hidden',
+      transition: 'transform 0.25s ease, box-shadow 0.25s ease',
+    }}
+  >
+    <div
       style={{
-        background: '#fff',
-        padding: '28px',
-        borderRadius: '16px',
-        border: '1px solid #e8dfd5',
+        width: '100%',
+        aspectRatio: '4 / 3',
+        background: '#f1ece5',
+        borderRadius: '12px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
+        marginBottom: '20px',
       }}
     >
-      <p style={{ color: '#a18b78', fontSize: '12px' }}>
-        {product.brand}
-      </p>
+      {product.image ? (
+        <img
+          src={product.image}
+          alt={`${product.brand} ${product.name}`}
+          loading="lazy"
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'contain',
+            padding: '12px',
+            boxSizing: 'border-box',
+          }}
+        />
+      ) : (
+        <div
+          style={{
+            textAlign: 'center',
+            color: '#a18b78',
+            fontSize: '13px',
+            letterSpacing: '1px',
+          }}
+        >
+          <div style={{ fontSize: '30px', marginBottom: '8px' }}>
+            ✦
+          </div>
+          ÜRÜN GÖRSELİ
+        </div>
+      )}
+    </div>
 
-      <h2 style={{ fontFamily: 'Playfair Display, serif' }}>
-        {product.name}
-      </h2>
+    <p
+      style={{
+        color: '#a18b78',
+        fontSize: '12px',
+        letterSpacing: '1px',
+        marginBottom: '8px',
+      }}
+    >
+      {product.brand}
+    </p>
 
-      <p style={{ color: '#82766b', lineHeight: 1.6 }}>
-        {product.detail}
-      </p>
+    <h2
+      style={{
+        fontFamily: 'Playfair Display, serif',
+        fontSize: '22px',
+        color: '#352d27',
+        margin: '0 0 12px',
+      }}
+    >
+      {product.name}
+    </h2>
 
-      <p>{product.shades}</p>
+    <p
+      style={{
+        color: '#82766b',
+        lineHeight: 1.7,
+        fontSize: '14px',
+        minHeight: '65px',
+      }}
+    >
+      {product.detail}
+    </p>
 
-      <a
-        href={product.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{ color: '#8b705c' }}
-      >
-        Ürünü incele →
-      </a>
-    </article>
-  ))}
+    <p
+      style={{
+        color: '#66584d',
+        fontSize: '13px',
+        margin: '18px 0',
+      }}
+    >
+      {product.shades}
+    </p>
+
+    <a
+      href={product.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      style={{
+        display: 'inline-block',
+        color: '#8b705c',
+        textDecoration: 'none',
+        fontSize: '13px',
+        borderBottom: '1px solid #cbb9a8',
+        paddingBottom: '5px',
+      }}
+    >
+      Ürünü incele ↗
+    </a>
+  </article>
+))}
 
   {(!catalogProducts[catalogCategory] ||
     catalogProducts[catalogCategory].length === 0) && (
