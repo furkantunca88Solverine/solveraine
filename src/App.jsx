@@ -2005,89 +2005,105 @@ async function saveProfileName() {
         </p>
 
         <div
+  style={{
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+    gap: 18,
+    marginTop: 35,
+    textAlign: 'left',
+  }}
+>
+  {[
+    {
+      number: '01',
+      category: 'LIPSTICK',
+      title: 'Ruj Koleksiyonu',
+      description: 'Nude, pembe, kırmızı ve daha fazla renk.',
+      symbol: '💄',
+      target: '#makyaj',
+    },
+    {
+      number: '02',
+      category: 'FOUNDATION',
+      title: 'Fondöten',
+      description: 'Farklı tonları ve bitişleri keşfet.',
+      symbol: '✨',
+      target: '#makyaj',
+    },
+    {
+      number: '03',
+      category: 'BLUSH',
+      title: 'Allık',
+      description: 'Görünümüne sıcaklık ve renk kat.',
+      symbol: '🌸',
+      target: '#makyaj',
+    },
+    {
+      number: '04',
+      category: 'EYE MAKEUP',
+      title: 'Göz Makyajı',
+      description: 'Far, eyeliner ve maskara dünyası.',
+      symbol: '👁️',
+      target: '#makyaj',
+    },
+    {
+      number: '05',
+      category: 'NAIL BEAUTY',
+      title: 'Oje Koleksiyonu',
+      description: 'Tarzını tamamlayan renkleri keşfet.',
+      symbol: '💅',
+      target: '#tirnak',
+    },
+  ].map((item) => (
+    <a
+      key={item.number}
+      href={item.target}
+      style={{
+        display: 'block',
+        color: 'inherit',
+        textDecoration: 'none',
+        cursor: 'pointer',
+      }}
+    >
+      <article
+        className="feature-card"
+        style={{
+          padding: 25,
+          background: '#fffdf9',
+          border: '1px solid #eee7de',
+          borderRadius: 10,
+          height: '100%',
+        }}
+      >
+        <span>{item.number} / {item.category}</span>
+
+        <div
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-            gap: 18,
-            marginTop: 35,
-            textAlign: 'left',
+            fontSize: 35,
+            margin: '22px 0',
           }}
         >
-          {[
-            {
-              number: '01',
-              category: 'LIPSTICK',
-              title: 'Ruj Koleksiyonu',
-              description: 'Nude, pembe, kırmızı ve daha fazla renk.',
-              symbol: '💄',
-            },
-            {
-              number: '02',
-              category: 'FOUNDATION',
-              title: 'Fondöten',
-              description: 'Farklı tonları ve bitişleri keşfet.',
-              symbol: '✨',
-            },
-            {
-              number: '03',
-              category: 'BLUSH',
-              title: 'Allık',
-              description: 'Görünümüne sıcaklık ve renk kat.',
-              symbol: '🌸',
-            },
-            {
-              number: '04',
-              category: 'EYE MAKEUP',
-              title: 'Göz Makyajı',
-              description: 'Far, eyeliner ve maskara dünyası.',
-              symbol: '👁️',
-            },
-            {
-              number: '05',
-              category: 'NAIL BEAUTY',
-              title: 'Oje Koleksiyonu',
-              description: 'Tarzını tamamlayan renkleri keşfet.',
-              symbol: '💅',
-            },
-          ].map((item) => (
-            <article
-              key={item.number}
-              className="feature-card"
-              style={{
-                padding: 25,
-                background: '#fffdf9',
-                border: '1px solid #eee7de',
-                borderRadius: 10,
-              }}
-            >
-              <span>{item.number} / {item.category}</span>
-
-              <div
-                style={{
-                  fontSize: 35,
-                  margin: '22px 0',
-                }}
-              >
-                {item.symbol}
-              </div>
-
-              <h3>{item.title}</h3>
-
-              <p>{item.description}</p>
-
-              <span
-                style={{
-                  display: 'inline-block',
-                  marginTop: 12,
-                  color: '#9b8060',
-                  fontSize: 12,
-                }}
-              >
-                YAKINDA KEŞFEDİLECEK
-              </span>
-            </article>
-          ))}
+          {item.symbol}
         </div>
+
+        <h3>{item.title}</h3>
+
+        <p>{item.description}</p>
+
+        <span
+          style={{
+            display: 'inline-block',
+            marginTop: 12,
+            color: '#9b8060',
+            fontSize: 12,
+          }}
+        >
+          DENEYİMİ KEŞFET →
+        </span>
+      </article>
+    </a>
+  ))}
+</div>
 
         <p
           style={{
