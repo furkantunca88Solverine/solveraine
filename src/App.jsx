@@ -1986,7 +1986,119 @@ async function saveProfileName() {
           <a href="#try-on">Oje denemeye başla ↗</a>
         </article>
       </section>
+ <section
+        className="intro"
+        id="urunler"
+        style={{ paddingTop: 65, paddingBottom: 65 }}
+      >
+        <p className="eyebrow">BEAUTY PRODUCT DISCOVERY</p>
 
+        <h2>
+          Discover your
+          <br />
+          next beauty favorite.
+        </h2>
+
+        <p>
+          Tarzına ilham verecek güzellik ürünlerini
+          ve farklı markaları keşfet.
+        </p>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+            gap: 18,
+            marginTop: 35,
+            textAlign: 'left',
+          }}
+        >
+          {[
+            {
+              number: '01',
+              category: 'LIPSTICK',
+              title: 'Ruj Koleksiyonu',
+              description: 'Nude, pembe, kırmızı ve daha fazla renk.',
+              symbol: '💄',
+            },
+            {
+              number: '02',
+              category: 'FOUNDATION',
+              title: 'Fondöten',
+              description: 'Farklı tonları ve bitişleri keşfet.',
+              symbol: '✨',
+            },
+            {
+              number: '03',
+              category: 'BLUSH',
+              title: 'Allık',
+              description: 'Görünümüne sıcaklık ve renk kat.',
+              symbol: '🌸',
+            },
+            {
+              number: '04',
+              category: 'EYE MAKEUP',
+              title: 'Göz Makyajı',
+              description: 'Far, eyeliner ve maskara dünyası.',
+              symbol: '👁️',
+            },
+            {
+              number: '05',
+              category: 'NAIL BEAUTY',
+              title: 'Oje Koleksiyonu',
+              description: 'Tarzını tamamlayan renkleri keşfet.',
+              symbol: '💅',
+            },
+          ].map((item) => (
+            <article
+              key={item.number}
+              className="feature-card"
+              style={{
+                padding: 25,
+                background: '#fffdf9',
+                border: '1px solid #eee7de',
+                borderRadius: 10,
+              }}
+            >
+              <span>{item.number} / {item.category}</span>
+
+              <div
+                style={{
+                  fontSize: 35,
+                  margin: '22px 0',
+                }}
+              >
+                {item.symbol}
+              </div>
+
+              <h3>{item.title}</h3>
+
+              <p>{item.description}</p>
+
+              <span
+                style={{
+                  display: 'inline-block',
+                  marginTop: 12,
+                  color: '#9b8060',
+                  fontSize: 12,
+                }}
+              >
+                YAKINDA KEŞFEDİLECEK
+              </span>
+            </article>
+          ))}
+        </div>
+
+        <p
+          style={{
+            fontSize: 12,
+            color: '#91877d',
+            marginTop: 25,
+          }}
+        >
+          Ürün keşif alanı geliştirme aşamasındadır.
+        </p>
+      </section>
       <section className="premium" id="premium">
         <p className="eyebrow">THE PREMIUM EXPERIENCE</p>
 
