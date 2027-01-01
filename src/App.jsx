@@ -2230,145 +2230,329 @@ async function saveProfileName() {
       )}
 
       {premiumOpen && (
-        <div
-          role="presentation"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              setPremiumOpen(false)
-            }
-          }}
+  <div
+    role="presentation"
+    onClick={(event) => {
+      if (event.target === event.currentTarget) {
+        setPremiumOpen(false)
+      }
+    }}
+    style={{
+      position: 'fixed',
+      inset: 0,
+      zIndex: 1000,
+      background: '#f8f5ef',
+      color: '#292522',
+      overflowY: 'auto',
+      padding: '24px',
+    }}
+  >
+    <div
+      style={{
+        maxWidth: 1050,
+        margin: '0 auto',
+      }}
+    >
+      <header
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: '12px 0 28px',
+          borderBottom: '1px solid #e8e0d5',
+        }}
+      >
+        <h2
           style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1000,
-            background: 'rgba(15,12,12,.62)',
-            display: 'grid',
-            placeItems: 'center',
-            padding: 20,
+            letterSpacing: '4px',
+            fontSize: 19,
+            fontWeight: 500,
+            margin: 0,
           }}
         >
-          <div
-            style={{
-              width: 'min(100%, 460px)',
-              background: '#fffdf9',
-              color: '#282323',
-              padding: 30,
-              borderRadius: 12,
-            }}
-          >
-            <button
-              onClick={() => setPremiumOpen(false)}
-              style={{ float: 'right' }}
-            >
-              Kapat ×
-            </button>
+          SOLVERAINE
+        </h2>
 
-            <p className="eyebrow">
-              THE PREMIUM EXPERIENCE
-            </p>
-
-            <h2>Solveraine Premium</h2>
-<p>
-  Solveraine Premium ile güzellik deneyimini bir üst
-  seviyeye taşı.
-</p>
-
-<div className="premium-features">
-  <p>✦ Sınırsız favori kaydetme</p>
-  <p>✦ Özel makyaj koleksiyonları</p>
-  <p>✦ Daha fazla görünüm ve stil seçeneği</p>
-  <p>✦ Gelecekte sunulacak özel ayrıcalıklar</p>
-</div>
-
-<p>
-  <strong>Premium üyelik şu anda test aşamasındadır.</strong>{' '}
-  Ödeme sistemi henüz aktif değildir. Premium erişimi
-  şimdilik sistem üzerinden tanımlanmaktadır.
-</p>
-
-<button
-  className="signup"
-  onClick={() => setPremiumOpen(false)}
->
-  Anladım
-</button>
-          </div>
-        </div>
-      )}
-
-      {cameraOpen && (
-        <div
-          role="presentation"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              closeCamera()
-            }
-          }}
+        <button
+          onClick={() => setPremiumOpen(false)}
           style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1000,
-            background: 'rgba(15,12,12,.78)',
-            display: 'grid',
-            placeItems: 'center',
-            padding: 20,
+            border: '1px solid #d9d0c5',
+            background: 'transparent',
+            padding: '10px 18px',
+            borderRadius: 30,
+            cursor: 'pointer',
+            color: '#292522',
           }}
         >
-          <div
+          Kapat ×
+        </button>
+      </header>
+
+      <section
+        style={{
+          textAlign: 'center',
+          padding: '75px 15px 65px',
+        }}
+      >
+        <p className="eyebrow">
+          THE PREMIUM EXPERIENCE
+        </p>
+
+        <h1
+          style={{
+            fontFamily: 'Playfair Display, serif',
+            fontSize: 'clamp(38px, 7vw, 68px)',
+            fontWeight: 400,
+            lineHeight: 1.15,
+            margin: '20px 0',
+          }}
+        >
+          Beauty without limits.
+        </h1>
+
+        <p
+          style={{
+            maxWidth: 570,
+            margin: '0 auto',
+            color: '#77706a',
+            lineHeight: 1.8,
+            fontSize: 16,
+          }}
+        >
+          Kendini keşfetmenin, tarzını ifade etmenin
+          ve güzelliğini özgürce deneyimlemenin
+          ayrıcalıklı yolu.
+        </p>
+
+        <div style={{ marginTop: 30 }}>
+          <span
             style={{
-              width: 'min(100%, 520px)',
-              background: '#fffdf9',
-              color: '#282323',
-              padding: 20,
-              borderRadius: 12,
-              display: 'grid',
-              gap: 12,
+              display: 'inline-block',
+              padding: '10px 20px',
+              border: '1px solid #d8c8ad',
+              borderRadius: 30,
+              fontSize: 12,
+              letterSpacing: 2,
             }}
           >
-            <button
-              onClick={closeCamera}
-              style={{ justifySelf: 'end' }}
+            ✦ SOLVERAINE PREMIUM
+          </span>
+        </div>
+      </section>
+
+      <section
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: 16,
+          marginBottom: 65,
+        }}
+      >
+        {[
+          {
+            title: 'Sınırsız Favoriler',
+            desc: 'Beğendiğin görünümleri sınır olmadan kaydet.',
+          },
+          {
+            title: 'Özel Koleksiyonlar',
+            desc: 'Sana ilham verecek özel makyaj koleksiyonlarını keşfet.',
+          },
+          {
+            title: 'Daha Fazla Stil',
+            desc: 'Yeni görünümler ve farklı güzellik deneyimleri.',
+          },
+          {
+            title: 'Özel Ayrıcalıklar',
+            desc: 'Gelecekte eklenecek Premium özelliklerinden yararlan.',
+          },
+        ].map((feature) => (
+          <div
+            key={feature.title}
+            style={{
+              background: '#fffdf9',
+              border: '1px solid #eee7de',
+              padding: '28px 24px',
+              borderRadius: 10,
+            }}
+          >
+            <p
+              style={{
+                color: '#b49a75',
+                fontSize: 20,
+                marginTop: 0,
+              }}
             >
-              Kapat ×
-            </button>
+              ✦
+            </p>
 
-            <p className="eyebrow">CAMERA STUDIO</p>
-
-            <h2>Kamerayla fotoğraf çek.</h2>
-
-            {cameraError ? (
-              <p>{cameraError}</p>
-            ) : (
-              <video
-                ref={videoRef}
-                autoPlay
-                muted
-                playsInline
-                style={{
-                  width: '100%',
-                  maxHeight: '60vh',
-                  objectFit: 'contain',
-                  background: '#eee',
-                  transform: 'scaleX(-1)',
-                }}
-              />
-            )}
-
-            <button
-              className="signup"
-              onClick={captureCameraPhoto}
-              disabled={!!cameraError}
+            <h3
+              style={{
+                fontFamily: 'Playfair Display, serif',
+                fontSize: 21,
+                fontWeight: 400,
+              }}
             >
-              Fotoğrafı çek
-            </button>
+              {feature.title}
+            </h3>
 
-            <p style={{ fontSize: 12, opacity: 0.7 }}>
-              Kamera yalnızca sen izin verdiğinde açılır.
-              Görüntü sunucuya gönderilmez.
+            <p
+              style={{
+                color: '#817971',
+                fontSize: 14,
+                lineHeight: 1.7,
+              }}
+            >
+              {feature.desc}
             </p>
           </div>
-        </div>
-      )}
+        ))}
+      </section>
+
+      <section
+        style={{
+          background: '#292522',
+          color: '#fffdf9',
+          padding: '45px 25px',
+          borderRadius: 12,
+          textAlign: 'center',
+          marginBottom: 60,
+        }}
+      >
+        <p
+          style={{
+            letterSpacing: 3,
+            fontSize: 11,
+            color: '#cbb895',
+          }}
+        >
+          YOUR BEAUTY. YOUR EXPERIENCE.
+        </p>
+
+        <h2
+          style={{
+            fontFamily: 'Playfair Display, serif',
+            fontWeight: 400,
+            fontSize: 34,
+            margin: '18px 0',
+          }}
+        >
+          Solveraine Premium
+        </h2>
+
+        <p
+          style={{
+            color: '#d0c9c0',
+            lineHeight: 1.8,
+            maxWidth: 480,
+            margin: '0 auto 25px',
+            fontSize: 14,
+          }}
+        >
+          Daha özgür, daha kişisel ve daha ayrıcalıklı
+          bir güzellik deneyimi seni bekliyor.
+        </p>
+
+        <span
+          style={{
+            display: 'inline-block',
+            border: '1px solid #bba783',
+            padding: '13px 25px',
+            borderRadius: 30,
+            fontSize: 13,
+            letterSpacing: 1,
+          }}
+        >
+          Üyelik sistemi yakında
+        </span>
+
+        <p
+          style={{
+            fontSize: 12,
+            color: '#aaa198',
+            marginTop: 20,
+          }}
+        >
+          Ödeme sistemi henüz aktif değildir.
+        </p>
+      </section>
+
+      <section
+        style={{
+          maxWidth: 700,
+          margin: '0 auto 60px',
+        }}
+      >
+        <h2
+          style={{
+            fontFamily: 'Playfair Display, serif',
+            fontSize: 30,
+            fontWeight: 400,
+            textAlign: 'center',
+            marginBottom: 30,
+          }}
+        >
+          Sıkça Sorulan Sorular
+        </h2>
+
+        {[
+          {
+            q: 'Premium üyelik ne zaman aktif olacak?',
+            a: 'Üyelik ve ödeme sistemi geliştirme aşamasındadır. Aktif olduğunda bu sayfadan bilgi alabileceksin.',
+          },
+          {
+            q: 'Ücretsiz kullanmaya devam edebilir miyim?',
+            a: 'Elbette. Solveraine’in temel güzellik deneyimi ücretsiz olarak sunulmaya devam edecek.',
+          },
+          {
+            q: 'Premium üyelik neler sunacak?',
+            a: 'Sınırsız favoriler, özel koleksiyonlar ve gelecekte sunulacak gelişmiş güzellik özellikleri.',
+          },
+        ].map((item) => (
+          <details
+            key={item.q}
+            style={{
+              borderBottom: '1px solid #e4ddd3',
+              padding: '19px 4px',
+            }}
+          >
+            <summary
+              style={{
+                cursor: 'pointer',
+                fontSize: 15,
+                fontWeight: 500,
+              }}
+            >
+              {item.q}
+            </summary>
+
+            <p
+              style={{
+                color: '#817971',
+                lineHeight: 1.8,
+                fontSize: 14,
+                marginTop: 14,
+              }}
+            >
+              {item.a}
+            </p>
+          </details>
+        ))}
+      </section>
+
+      <footer
+        style={{
+          textAlign: 'center',
+          padding: '25px 0',
+          borderTop: '1px solid #e8e0d5',
+          color: '#91877d',
+          fontSize: 12,
+        }}
+      >
+        SOLVERAINE · Discover Your Beauty
+      </footer>
+    </div>
+  </div>
+)}
     </main>
   )
 }
