@@ -619,6 +619,7 @@ function App() {
 
   const [accountOpen, setAccountOpen] = useState(false)
   const [premiumOpen, setPremiumOpen] = useState(false)
+  const [catalogCategory, setCatalogCategory] = useState(null)
   const [accountName, setAccountName] = useState('')
   const [accountEmail, setAccountEmail] = useState('')
 
@@ -1488,6 +1489,48 @@ async function saveProfileName() {
 
   return (
     <main>
+    {catalogCategory && (
+  <section
+    style={{
+      minHeight: '100vh',
+      padding: '80px 6%',
+      background: '#f8f5ef',
+    }}
+  >
+    <button
+      onClick={() => setCatalogCategory(null)}
+      style={{
+        background: 'transparent',
+        border: '1px solid #d8cbbd',
+        padding: '12px 22px',
+        cursor: 'pointer',
+        borderRadius: 6,
+      }}
+    >
+      ← Ana sayfaya dön
+    </button>
+
+    <p className="eyebrow" style={{ marginTop: 55 }}>
+      SOLVERAINE BEAUTY CATALOG
+    </p>
+
+    <h1
+      style={{
+        fontFamily: 'Playfair Display, serif',
+        fontSize: 48,
+        color: '#352d27',
+      }}
+    >
+      {catalogCategory}
+    </h1>
+
+    <p style={{ color: '#82766b' }}>
+      Keşfetmeye değer güzellik ürünleri yakında burada.
+    </p>
+  </section>
+)}
+    {!catalogCategory && (
+  <>  
       <header className="navbar">
         <a className="logo" href="#">
           SOLVERAINE
@@ -2020,7 +2063,7 @@ async function saveProfileName() {
       title: 'Ruj Koleksiyonu',
       description: 'Nude, pembe, kırmızı ve daha fazla renk.',
       symbol: '💄',
-      target: '#makyaj',
+      target: '#Ruj Koleksiyonu',
     },
     {
       number: '02',
@@ -2028,7 +2071,7 @@ async function saveProfileName() {
       title: 'Fondöten',
       description: 'Farklı tonları ve bitişleri keşfet.',
       symbol: '✨',
-      target: '#makyaj',
+      target: '#Fondöten',
     },
     {
       number: '03',
@@ -2036,7 +2079,7 @@ async function saveProfileName() {
       title: 'Allık',
       description: 'Görünümüne sıcaklık ve renk kat.',
       symbol: '🌸',
-      target: '#makyaj',
+      target: '#Allık',
     },
     {
       number: '04',
@@ -2044,7 +2087,7 @@ async function saveProfileName() {
       title: 'Göz Makyajı',
       description: 'Far, eyeliner ve maskara dünyası.',
       symbol: '👁️',
-      target: '#makyaj',
+      target: '#Göz Makyajı',
     },
     {
       number: '05',
@@ -2052,12 +2095,16 @@ async function saveProfileName() {
       title: 'Oje Koleksiyonu',
       description: 'Tarzını tamamlayan renkleri keşfet.',
       symbol: '💅',
-      target: '#tirnak',
+      target: '#Oje Koleksiyonu',
     },
   ].map((item) => (
     <a
-      key={item.number}
-      href={item.target}
+  key={item.number}
+  href="#katalog"
+  onClick={(event) => {
+    event.preventDefault()
+    setCatalogCategory(item.target)
+  }}
       style={{
         display: 'block',
         color: 'inherit',
@@ -2678,9 +2725,13 @@ async function saveProfileName() {
       >
         SOLVERAINE · Discover Your Beauty
       </footer>
-    </div>
+      </div>
   </div>
 )}
+
+    </>
+  )}
+
     </main>
   )
 }
