@@ -2164,7 +2164,7 @@ const catalogProducts = {
       title: 'Ruj Koleksiyonu',
       description: 'Nude, pembe, kırmızı ve daha fazla renk.',
       symbol: '💄',
-      target: '#Ruj Koleksiyonu',
+      target: 'Ruj Koleksiyonu',
     },
     {
       number: '02',
@@ -2172,7 +2172,7 @@ const catalogProducts = {
       title: 'Fondöten',
       description: 'Farklı tonları ve bitişleri keşfet.',
       symbol: '✨',
-      target: '#Fondöten',
+      target: 'Fondöten',
     },
     {
       number: '03',
@@ -2180,7 +2180,7 @@ const catalogProducts = {
       title: 'Allık',
       description: 'Görünümüne sıcaklık ve renk kat.',
       symbol: '🌸',
-      target: '#Allık',
+      target: 'Allık',
     },
     {
       number: '04',
@@ -2188,7 +2188,7 @@ const catalogProducts = {
       title: 'Göz Makyajı',
       description: 'Far, eyeliner ve maskara dünyası.',
       symbol: '👁️',
-      target: '#Göz Makyajı',
+      target: 'Göz Makyajı',
     },
     {
       number: '05',
@@ -2196,7 +2196,7 @@ const catalogProducts = {
       title: 'Oje Koleksiyonu',
       description: 'Tarzını tamamlayan renkleri keşfet.',
       symbol: '💅',
-      target: '#Oje Koleksiyonu',
+      target: 'Oje Koleksiyonu',
     },
   ].map((item) => (
     <a
